@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Habit Tracker" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Habit Tracker</title>
+  <link id="appIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favIcon" rel="icon" type="image/png" href="" />
+  <script>
+    // Membuat ikon PNG 180x180 otomatis untuk Home Screen iPhone
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, '#2563eb');
+      grad.addColorStop(1, '#1e40af');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 180, 180);
+
+      ctx.beginPath();
+      ctx.arc(90, 90, 56, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(58, 92);
+      ctx.lineTo(80, 114);
+      ctx.lineTo(124, 66);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      const pngUrl = c.toDataURL('image/png');
+      document.getElementById('appIcon').href = pngUrl;
+      document.getElementById('favIcon').href = pngUrl;
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --danger: #ef4444;
+      --border: #e2e8f0;
+      --input-bg: #ffffff;
+      --streak-bg: #ffedd5;
+      --streak-text: #ea580c;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-light: #1e3a8a;
+      --success: #34d399;
+      --success-light: #064e3b;
+      --danger: #f87171;
+      --border: #334155;
+      --input-bg: #0f172a;
+      --streak-bg: #431407;
+      --streak-text: #fb923c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0 auto;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 500px;
+      padding-bottom: 60px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Animasi Scroll Fade In / Fade Out */
+    .scroll-fade {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .scroll-fade.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-fade {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    h1 { font-size: 1.45rem; margin: 0 0 4px; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); }
+    .theme-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .tabs { display: flex; gap: 6px; background: var(--border); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+    .tab { flex: 1; border: none; background: transparent; padding: 8px 4px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+    /* Navigasi Periode */
+    .period-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: var(--card);
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .period-nav button.nav-arrow {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .period-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .period-picker {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+    }
+    .btn-today {
+      font-size: 0.72rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: none;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    [data-theme="dark"] .btn-today { color: #bfdbfe; }
+
+    /* Filter Kategori */
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Kartu Pengurangan Rokok */
+    .smoke-card {
+      border-left: 4px solid var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .smoke-info h3 { margin: 0 0 2px; font-size: 0.95rem; }
+    .smoke-info p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+    .counter-box { display: flex; align-items: center; gap: 6px; }
+    .counter-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .counter-input {
+      width: 52px;
+      height: 34px;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    /* Form Tambah */
+    .add-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .add-row { display: flex; gap: 8px; }
+    input[type="text"], select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="text"] { flex: 1; }
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
+    button.btn-add { background: var(--primary); color: #fff; border: none; padding: 0 18px; border-radius: 8px; font-weight: 600; font-size: 1.1rem; cursor: pointer; }
+
+    /* Daftar Kegiatan */
+    .habit-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .habit-item:last-child { border-bottom: none; }
+    .habit-left { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
+    .habit-left input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .habit-info { display: flex; flex-direction: column; gap: 4px; }
+    .habit-name { font-size: 0.98rem; font-weight: 500; }
+    .habit-name.done { text-decoration: line-through; color: var(--muted); }
+    .meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .cat-badge { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; background: var(--border); color: var(--muted); font-weight: 600; }
+    .streak-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; background: var(--streak-bg); color: var(--streak-text); font-weight: 700; }
+    .btn-del { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
+    .btn-del:hover { color: var(--danger); }
+
+    /* Rekap */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .summary-box { text-align: center; padding: 14px 10px; background: var(--primary-light); border-radius: 10px; color: var(--primary); }
+    .summary-box.smoke-summary { background: var(--success-light); color: var(--success); }
+    [data-theme="dark"] .summary-box { color: #bfdbfe; }
+    [data-theme="dark"] .summary-box.smoke-summary { color: #a7f3d0; }
+    .summary-box span { font-size: 0.78rem; font-weight: 600; display: block; }
+    .summary-box strong { font-size: 1.45rem; display: block; margin: 4px 0; }
+    .summary-box small { font-size: 0.72rem; opacity: 0.85; }
+    .stat-row { margin-bottom: 14px; }
+    .stat-row:last-child { margin-bottom: 0; }
+    .stat-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; margin-bottom: 6px; gap: 8px; }
+    .progress-bg { width: 100%; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s ease; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 20px 0; }
+
+    /* Backup */
+    .backup-bar { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+    .backup-bar button { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Habit Tracker</h1>
+      <div class="subtitle" id="todayLabel"></div>
+    </div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('daily', this)">Harian</button>
+    <button class="tab" onclick="switchTab('weekly', this)">Mingguan</button>
+    <button class="tab" onclick="switchTab('monthly', this)">Bulanan</button>
+    <button class="tab" onclick="switchTab('yearly', this)">Tahunan</button>
+  </div>
+
+  <!-- FILTER KATEGORI -->
+  <div class="filter-bar" id="filterBar"></div>
+
+  <!-- TAB HARIAN -->
+  <div id="view-daily">
+    <div class="period-nav scroll-fade">
+      <button class="nav-arrow" onclick="shiftPeriod(-1)">&larr;</button>
+      <div class="period-center">
+        <input type="date" id="datePicker" class="period-picker" onchange="pickDate(this.value)" />
+        <button class="btn-today" id="btnJumpToday" onclick="jumpToNow()" style="display:none;">Kembali ke Hari Ini</button>
+      </div>
+      <button class="nav-arrow" onclick="shiftPeriod(1)">&rarr;</button>
+    </div>
+
+    <!-- KARTU PENGURANGAN ROKOK -->
+    <div class="card smoke-card scroll-fade">
+      <div class="smoke-info">
+        <h3>🚭 Pengurangan Rokok</h3>
+        <p>Batang dikurangi pada tanggal ini</p>
+      </div>
+      <div class="counter-box">
+        <button class="counter-btn" onclick="adjustSmoke(-1)">-</button>
+        <input type="number" id="smokeInput" class="counter-input" min="0" value="0" onchange="setSmoke(this.value)" />
+        <button class="counter-btn" onclick="adjustSmoke(1)">+</button>
+      </div>
+    </div>
+
+    <div class="card scroll-fade" id="habitList"></div>
+
+    <div class="add-form scroll-fade">
+      <div class="add-row">
+        <input type="text" id="habitInput" placeholder="Tambah kegiatan baru..." onkeypress="if(event.key==='Enter') addHabit()" />
+        <button class="btn-add" onclick="addHabit()">+</button>
+      </div>
+      <select id="categorySelect">
+        <option value="Pribadi">Kategori: Pribadi</option>
+        <option value="Olahraga">Kategori: Olahraga</option>
+        <option value="Ibadah">Kategori: Ibadah</option>
+        <option value="Kerja">Kategori: Kerja</option>
+        <option value="Belajar">Kategori: Belajar</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- TAB REKAP (MINGGUAN / BULANAN / TAHUNAN) -->
+  <div id="view-recap" style="display:none;">
+    <div class="period-nav scroll-fade">
+      <button class="nav-arrow" onclick="shiftPeriod(-1)">&larr;</button>
+      <div class="period-center">
+        <strong id="recapPeriodLabel" style="font-size:0.95rem;"></strong>
+        <button class="btn-today" id="btnJumpPeriodNow" onclick="jumpToNow()" style="display:none;">Periode Sekarang</button>
+      </div>
+      <button class="nav-arrow" onclick="shiftPeriod(1)">&rarr;</button>
+    </div>
+
+    <div class="summary-grid scroll-fade">
+      <div class="summary-box">
+        <span id="recapTitle">Konsistensi</span>
+        <strong id="recapTotalPercent">0%</strong>
+        <small id="recapSubtitle"></small>
+      </div>
+      <div class="summary-box smoke-summary">
+        <span>🚭 Rokok Dikurangi</span>
+        <strong id="recapSmokeTotal">0 btg</strong>
+        <small id="recapSmokeAvg">Rata-rata 0/hari</small>
+      </div>
+    </div>
+    <div class="card scroll-fade" id="recapList"></div>
+  </div>
+
+  <div class="backup-bar scroll-fade">
+    <button onclick="exportData()">Backup Data (JSON)</button>
+    <button onclick="document.getElementById('importFile').click()">Restore Data</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+  </div>
+
+  <script>
+    const CATEGORIES = ['Semua', 'Olahraga', 'Ibadah', 'Kerja', 'Pribadi', 'Belajar'];
+    const DEFAULT_HABITS = [
+      { id: 'def_1', name: 'Olahraga HIIT / Gym', category: 'Olahraga' },
+      { id: 'def_2', name: 'Joging', category: 'Olahraga' },
+      { id: 'def_3', name: 'Sholat Subuh Tepat Waktu', category: 'Ibadah' },
+      { id: 'def_4', name: 'Berangkat Tepat Waktu', category: 'Kerja' },
+      { id: 'def_5', name: 'STOP PMO', category: 'Pribadi' }
+    ];
+
+    const storedHabits = localStorage.getItem('ht_habits');
+    let habits = storedHabits !== null ? JSON.parse(storedHabits) : DEFAULT_HABITS;
+    let logs = JSON.parse(localStorage.getItem('ht_logs') || '{}');
+    let smokeLogs = JSON.parse(localStorage.getItem('ht_smoke_logs') || '{}');
+
+    let currentTab = 'daily';
+    let selectedCategory = 'Semua';
+
+    let selectedDate = new Date();
+    let recapWeekRef = new Date();
+    let recapMonth = new Date().getMonth();
+    let recapMonthYear = new Date().getFullYear();
+    let recapYear = new Date().getFullYear();
+
+    // Observer untuk animasi fade in / fade out saat scroll
+    const scrollObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        entry.target.classList.toggle('is-visible', entry.isIntersecting);
+      });
+    }, {
+      threshold: 0.08,
+      rootMargin: '0px 0px -12px 0px'
+    });
+
+    function observeScrollElements() {
+      document.querySelectorAll('.scroll-fade').forEach(el => {
+        scrollObserver.observe(el);
+      });
+    }
+
+    const savedTheme = localStorage.getItem('ht_theme') || 'light';
+    applyTheme(savedTheme);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+      localStorage.setItem('ht_theme', theme);
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    function getDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function saveData() {
+      localStorage.setItem('ht_habits', JSON.stringify(habits));
+      localStorage.setItem('ht_logs', JSON.stringify(logs));
+      localStorage.setItem('ht_smoke_logs', JSON.stringify(smokeLogs));
+    }
+
+    function pickDate(val) {
+      if (!val) return;
+      const [y, m, d] = val.split('-').map(Number);
+      selectedDate = new Date(y, m - 1, d);
+      render();
+    }
+
+    function shiftPeriod(offset) {
+      if (currentTab === 'daily') {
+        selectedDate.setDate(selectedDate.getDate() + offset);
+      } else if (currentTab === 'weekly') {
+        recapWeekRef.setDate(recapWeekRef.getDate() + (offset * 7));
+      } else if (currentTab === 'monthly') {
+        recapMonth += offset;
+        if (recapMonth < 0) { recapMonth = 11; recapMonthYear--; }
+        if (recapMonth > 11) { recapMonth = 0; recapMonthYear++; }
+      } else if (currentTab === 'yearly') {
+        recapYear += offset;
+      }
+      render();
+    }
+
+    function jumpToNow() {
+      const now = new Date();
+      if (currentTab === 'daily') {
+        selectedDate = new Date();
+      } else if (currentTab === 'weekly') {
+        recapWeekRef = new Date();
+      } else if (currentTab === 'monthly') {
+        recapMonth = now.getMonth();
+        recapMonthYear = now.getFullYear();
+      } else if (currentTab === 'yearly') {
+        recapYear = now.getFullYear();
+      }
+      render();
+    }
+
+    function adjustSmoke(delta) {
+      const key = getDateKey(selectedDate);
+      const current = Number(smokeLogs[key] || 0);
+      smokeLogs[key] = Math.max(0, current + delta);
+      saveData();
+      render();
+    }
+
+    function setSmoke(val) {
+      const key = getDateKey(selectedDate);
+      smokeLogs[key] = Math.max(0, parseInt(val, 10) || 0);
+      saveData();
+      render();
+    }
+
+    function addHabit() {
+      const input = document.getElementById('habitInput');
+      const cat = document.getElementById('categorySelect').value;
+      const name = input.value.trim();
+      if (!name) return;
+      habits.push({ id: Date.now().toString(), name, category: cat });
+      input.value = '';
+      saveData();
+      render();
+    }
+
+    function deleteHabit(id) {
+      if (!confirm('Hapus kegiatan ini?')) return;
+      habits = habits.filter(h => h.id !== id);
+      saveData();
+      render();
+    }
+
+    function toggleHabit(id) {
+      const key = getDateKey(selectedDate);
+      if (!logs[key]) logs[key] = [];
+      if (logs[key].includes(id)) {
+        logs[key] = logs[key].filter(item => item !== id);
+      } else {
+        logs[key].push(id);
+      }
+      saveData();
+      render();
+    }
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-daily').style.display = tab === 'daily' ? 'block' : 'none';
+      document.getElementById('view-recap').style.display = tab === 'daily' ? 'none' : 'block';
+      render();
+    }
+
+    function setCategoryFilter(cat) {
+      selectedCategory = cat;
+      render();
+    }
+
+    function getStreak(habitId) {
+      let streak = 0;
+      const d = new Date();
+      const todayKey = getDateKey(d);
+      if (!(logs[todayKey] && logs[todayKey].includes(habitId))) {
+        d.setDate(d.getDate() - 1);
+      }
+      while (true) {
+        const key = getDateKey(d);
+        if (logs[key] && logs[key].includes(habitId)) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function getPeriodInfo(mode) {
+      const dates = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let label = '';
+      let isCurrentPeriod = false;
+
+      if (mode === 'weekly') {
+        const ref = new Date(recapWeekRef);
+        ref.setHours(0, 0, 0, 0);
+        const dayOfWeek = ref.getDay();
+        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(ref);
+        monday.setDate(ref.getDate() + diffToMonday);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + i);
+          dates.push(getDateKey(d));
+        }
+        const fmt = { day: 'numeric', month: 'short' };
+        label = `${monday.toLocaleDateString('id-ID', fmt)} – ${sunday.toLocaleDateString('id-ID', { ...fmt, year: 'numeric' })}`;
+        isCurrentPeriod = today >= monday && today <= sunday;
+
+      } else if (mode === 'monthly') {
+        const totalDaysInMonth = new Date(recapMonthYear, recapMonth + 1, 0).getDate();
+        isCurrentPeriod = (recapMonthYear === today.getFullYear() && recapMonth === today.getMonth());
+        const limitDay = isCurrentPeriod ? today.getDate() : totalDaysInMonth;
+
+        for (let i = 1; i <= limitDay; i++) {
+          dates.push(getDateKey(new Date(recapMonthYear, recapMonth, i)));
+        }
+        label = new Date(recapMonthYear, recapMonth, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+      } else if (mode === 'yearly') {
+        isCurrentPeriod = (recapYear === today.getFullYear());
+        const start = new Date(recapYear, 0, 1);
+        const end = isCurrentPeriod ? today : new Date(recapYear, 11, 31);
+
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          dates.push(getDateKey(new Date(d)));
+        }
+        label = `Tahun ${recapYear}`;
+      }
+
+      return { dates, label, isCurrentPeriod };
+    }
+
+    function render() {
+      const now = new Date();
+      const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      document.getElementById('todayLabel').textContent = now.toLocaleDateString('id-ID', opts);
+
+      document.getElementById('filterBar').innerHTML = CATEGORIES.map(cat => `
+        <button class="filter-pill ${selectedCategory === cat ? 'active' : ''}" onclick="setCategoryFilter('${cat}')">${cat}</button>
+      `).join('');
+
+      const filteredHabits = selectedCategory === 'Semua'
+        ? habits
+        : habits.filter(h => (h.category || 'Pribadi') === selectedCategory);
+
+      if (currentTab === 'daily') {
+        const key = getDateKey(selectedDate);
+        const isToday = key === getDateKey(now);
+        document.getElementById('datePicker').value = key;
+        document.getElementById('btnJumpToday').style.display = isToday ? 'none' : 'inline-block';
+        document.getElementById('smokeInput').value = smokeLogs[key] || 0;
+
+        const list = document.getElementById('habitList');
+        if (filteredHabits.length === 0) {
+          list.innerHTML = '<div class="empty">Belum ada kegiatan di kategori ini.</div>';
+          observeScrollElements();
+          return;
+        }
+        const doneIds = logs[key] || [];
+        list.innerHTML = filteredHabits.map(h => {
+          const isDone = doneIds.includes(h.id);
+          const streak = getStreak(h.id);
+          const cat = h.category || 'Pribadi';
+          return `
+            <div class="habit-item scroll-fade">
+              <label class="habit-left">
+                <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleHabit('${h.id}')" />
+                <div class="habit-info">
+                  <span class="habit-name ${isDone ? 'done' : ''}">${h.name}</span>
+                  <div class="meta-row">
+                    <span class="cat-badge">${cat}</span>
+                    ${streak > 0 ? `<span class="streak-badge">🔥 ${streak} hari</span>` : ''}
+                  </div>
+                </div>
+              </label>
+              <button class="btn-del" onclick="deleteHabit('${h.id}')">&times;</button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        const { dates, label, isCurrentPeriod } = getPeriodInfo(currentTab);
+        const totalDays = dates.length;
+
+        document.getElementById('recapPeriodLabel').textContent = label;
+        document.getElementById('btnJumpPeriodNow').style.display = isCurrentPeriod ? 'none' : 'inline-block';
+        document.getElementById('recapTitle').textContent = selectedCategory === 'Semua' ? 'Konsistensi' : `Kategori: ${selectedCategory}`;
+        document.getElementById('recapSubtitle').textContent = `Dihitung dari ${totalDays} hari`;
+
+        let totalSmokeReduced = 0;
+        dates.forEach(d => {
+          totalSmokeReduced += Number(smokeLogs[d] || 0);
+        });
+        const avgSmoke = totalDays > 0 ? (totalSmokeReduced / totalDays).toFixed(1) : 0;
+        document.getElementById('recapSmokeTotal').textContent = `${totalSmokeReduced} btg`;
+        document.getElementById('recapSmokeAvg').textContent = `Rata-rata ${avgSmoke} btg/hari`;
+
+        const recapList = document.getElementById('recapList');
+        if (filteredHabits.length === 0) {
+          document.getElementById('recapTotalPercent').textContent = '0%';
+          recapList.innerHTML = '<div class="empty">Belum ada data kegiatan di kategori ini.</div>';
+          observeScrollElements();
+          return;
+        }
+
+        let totalDoneAll = 0;
+        const maxPossibleAll = filteredHabits.length * totalDays;
+
+        recapList.innerHTML = filteredHabits.map(h => {
+          let count = 0;
+          dates.forEach(d => {
+            if (logs[d] && logs[d].includes(h.id)) count++;
+          });
+          totalDoneAll += count;
+          const pct = totalDays > 0 ? Math.round((count / totalDays) * 100) : 0;
+          const streak = getStreak(h.id);
+          return `
+            <div class="stat-row scroll-fade">
+              <div class="stat-header">
+                <span>${h.name} ${streak > 0 ? `<small style="color:var(--streak-text)">🔥${streak}</small>` : ''}</span>
+                <strong>${count}/${totalDays} hari (${pct}%)</strong>
+              </div>
+              <div class="progress-bg">
+                <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const overallPct = maxPossibleAll > 0 ? Math.round((totalDoneAll / maxPossibleAll) * 100) : 0;
+        document.getElementById('recapTotalPercent').textContent = `${overallPct}%`;
+      }
+
+      observeScrollElements();
+    }
+
+    function exportData() {
+      const data = JSON.stringify({ habits, logs, smokeLogs }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `habit-tracker-backup-${getDateKey(new Date())}.json`;
+      a.click();
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.habits && parsed.logs) {
+            habits = parsed.habits;
+            logs = parsed.logs;
+            smokeLogs = parsed.smokeLogs || {};
+            saveData();
+            render();
+            alert('Data berhasil dipulihkan!');
+          }
+        } catch {
+          alert('File backup tidak valid.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    render();
+  </script>
+</body>
+</html>
