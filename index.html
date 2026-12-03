@@ -54,7 +54,8 @@
       --primary-light: #dbeafe;
       --success: #059669;
       --success-light: #d1fae5;
-      --danger: #ef4444;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
       --border: #e2e8f0;
       --input-bg: #ffffff;
       --streak-bg: #ffedd5;
@@ -70,6 +71,7 @@
       --success: #34d399;
       --success-light: #064e3b;
       --danger: #f87171;
+      --danger-light: #450a0a;
       --border: #334155;
       --input-bg: #0f172a;
       --streak-bg: #431407;
@@ -100,11 +102,7 @@
       transform: translateY(0);
     }
     @media (prefers-reduced-motion: reduce) {
-      .scroll-fade {
-        opacity: 1;
-        transform: none;
-        transition: none;
-      }
+      .scroll-fade { opacity: 1; transform: none; transition: none; }
     }
 
     .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
@@ -145,13 +143,7 @@
       cursor: pointer;
       font-weight: 700;
     }
-    .period-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      flex: 1;
-    }
+    .period-center { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
     .period-picker {
       background: transparent;
       border: none;
@@ -255,20 +247,53 @@
     .btn-del { background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
     .btn-del:hover { color: var(--danger); }
 
-    /* Rekap */
-    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .summary-box { text-align: center; padding: 14px 10px; background: var(--primary-light); border-radius: 10px; color: var(--primary); }
+    /* Rekap & Evaluasi */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .summary-box { text-align: center; padding: 14px 10px; background: var(--primary-light); border-radius: 10px; color: var(--primary); display: flex; flex-direction: column; align-items: center; }
     .summary-box.smoke-summary { background: var(--success-light); color: var(--success); }
     [data-theme="dark"] .summary-box { color: #bfdbfe; }
     [data-theme="dark"] .summary-box.smoke-summary { color: #a7f3d0; }
-    .summary-box span { font-size: 0.78rem; font-weight: 600; display: block; }
-    .summary-box strong { font-size: 1.45rem; display: block; margin: 4px 0; }
+    .summary-box span.box-title { font-size: 0.78rem; font-weight: 600; }
+    .summary-box strong { font-size: 1.45rem; margin: 4px 0 2px; }
     .summary-box small { font-size: 0.72rem; opacity: 0.85; }
+
+    /* Badge Pembanding (Naik / Turun / Sama) */
+    .diff-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      margin-top: 6px;
+    }
+    .diff-inline {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 4px;
+    }
+    .diff-up { background: var(--success-light); color: var(--success); }
+    .diff-down { background: var(--danger-light); color: var(--danger); }
+    .diff-flat { background: var(--border); color: var(--muted); }
+
+    /* Kartu Evaluasi */
+    .eval-card {
+      border-left: 4px solid var(--primary);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .eval-card h4 { margin: 0 0 6px; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+    .eval-card p { margin: 0; color: var(--muted); }
+    .eval-card strong { color: var(--text); }
+
     .stat-row { margin-bottom: 14px; }
     .stat-row:last-child { margin-bottom: 0; }
-    .stat-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; margin-bottom: 6px; gap: 8px; }
+    .stat-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; margin-bottom: 6px; gap: 8px; }
+    .stat-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .progress-bg { width: 100%; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s ease; }
+    .stat-sub { font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
     .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 20px 0; }
 
     /* Backup */
@@ -350,16 +375,22 @@
 
     <div class="summary-grid scroll-fade">
       <div class="summary-box">
-        <span id="recapTitle">Konsistensi</span>
+        <span class="box-title" id="recapTitle">Konsistensi</span>
         <strong id="recapTotalPercent">0%</strong>
         <small id="recapSubtitle"></small>
+        <span id="recapHabitDiff" class="diff-badge diff-flat"></span>
       </div>
       <div class="summary-box smoke-summary">
-        <span>🚭 Rokok Dikurangi</span>
+        <span class="box-title">🚭 Rokok Dikurangi</span>
         <strong id="recapSmokeTotal">0 btg</strong>
         <small id="recapSmokeAvg">Rata-rata 0/hari</small>
+        <span id="recapSmokeDiff" class="diff-badge diff-flat"></span>
       </div>
     </div>
+
+    <!-- KARTU EVALUASI PEMBANDING -->
+    <div class="card eval-card scroll-fade" id="evalBox"></div>
+
     <div class="card scroll-fade" id="recapList"></div>
   </div>
 
@@ -553,9 +584,11 @@
 
     function getPeriodInfo(mode) {
       const dates = [];
+      const prevDates = [];
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       let label = '';
+      let prevLabel = '';
       let isCurrentPeriod = false;
 
       if (mode === 'weekly') {
@@ -573,8 +606,18 @@
           d.setDate(monday.getDate() + i);
           dates.push(getDateKey(d));
         }
+
+        const prevMonday = new Date(monday);
+        prevMonday.setDate(monday.getDate() - 7);
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(prevMonday);
+          d.setDate(prevMonday.getDate() + i);
+          prevDates.push(getDateKey(d));
+        }
+
         const fmt = { day: 'numeric', month: 'short' };
         label = `${monday.toLocaleDateString('id-ID', fmt)} – ${sunday.toLocaleDateString('id-ID', { ...fmt, year: 'numeric' })}`;
+        prevLabel = 'minggu lalu';
         isCurrentPeriod = today >= monday && today <= sunday;
 
       } else if (mode === 'monthly') {
@@ -585,7 +628,17 @@
         for (let i = 1; i <= limitDay; i++) {
           dates.push(getDateKey(new Date(recapMonthYear, recapMonth, i)));
         }
+
+        let pMonth = recapMonth - 1;
+        let pYear = recapMonthYear;
+        if (pMonth < 0) { pMonth = 11; pYear--; }
+        const prevTotalDays = new Date(pYear, pMonth + 1, 0).getDate();
+        for (let i = 1; i <= prevTotalDays; i++) {
+          prevDates.push(getDateKey(new Date(pYear, pMonth, i)));
+        }
+
         label = new Date(recapMonthYear, recapMonth, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        prevLabel = new Date(pYear, pMonth, 1).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
 
       } else if (mode === 'yearly') {
         isCurrentPeriod = (recapYear === today.getFullYear());
@@ -595,10 +648,25 @@
         for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
           dates.push(getDateKey(new Date(d)));
         }
+
+        const pYear = recapYear - 1;
+        const pStart = new Date(pYear, 0, 1);
+        const pEnd = new Date(pYear, 11, 31);
+        for (let d = new Date(pStart); d <= pEnd; d.setDate(d.getDate() + 1)) {
+          prevDates.push(getDateKey(new Date(d)));
+        }
+
         label = `Tahun ${recapYear}`;
+        prevLabel = `Tahun ${pYear}`;
       }
 
-      return { dates, label, isCurrentPeriod };
+      return { dates, prevDates, label, prevLabel, isCurrentPeriod };
+    }
+
+    function formatDiff(diff, unit) {
+      if (diff > 0) return { text: `▲ +${diff}${unit}`, cls: 'diff-up' };
+      if (diff < 0) return { text: `▼ ${diff}${unit}`, cls: 'diff-down' };
+      return { text: `• Sama (0${unit})`, cls: 'diff-flat' };
     }
 
     function render() {
@@ -649,56 +717,119 @@
           `;
         }).join('');
       } else {
-        const { dates, label, isCurrentPeriod } = getPeriodInfo(currentTab);
+        const { dates, prevDates, label, prevLabel, isCurrentPeriod } = getPeriodInfo(currentTab);
         const totalDays = dates.length;
+        const prevTotalDays = prevDates.length;
 
         document.getElementById('recapPeriodLabel').textContent = label;
         document.getElementById('btnJumpPeriodNow').style.display = isCurrentPeriod ? 'none' : 'inline-block';
         document.getElementById('recapTitle').textContent = selectedCategory === 'Semua' ? 'Konsistensi' : `Kategori: ${selectedCategory}`;
         document.getElementById('recapSubtitle').textContent = `Dihitung dari ${totalDays} hari`;
 
+        // Hitung rokok periode ini & sebelumnya
         let totalSmokeReduced = 0;
-        dates.forEach(d => {
-          totalSmokeReduced += Number(smokeLogs[d] || 0);
-        });
+        dates.forEach(d => { totalSmokeReduced += Number(smokeLogs[d] || 0); });
+        let prevTotalSmoke = 0;
+        prevDates.forEach(d => { prevTotalSmoke += Number(smokeLogs[d] || 0); });
+
         const avgSmoke = totalDays > 0 ? (totalSmokeReduced / totalDays).toFixed(1) : 0;
         document.getElementById('recapSmokeTotal').textContent = `${totalSmokeReduced} btg`;
         document.getElementById('recapSmokeAvg').textContent = `Rata-rata ${avgSmoke} btg/hari`;
 
+        const smokeDiff = formatDiff(totalSmokeReduced - prevTotalSmoke, ' btg');
+        const smokeDiffEl = document.getElementById('recapSmokeDiff');
+        smokeDiffEl.textContent = `${smokeDiff.text} vs ${prevLabel}`;
+        smokeDiffEl.className = `diff-badge ${smokeDiff.cls}`;
+
         const recapList = document.getElementById('recapList');
+        const evalBox = document.getElementById('evalBox');
+
         if (filteredHabits.length === 0) {
           document.getElementById('recapTotalPercent').textContent = '0%';
+          document.getElementById('recapHabitDiff').textContent = `vs ${prevLabel}`;
+          evalBox.innerHTML = '<h4>📊 Evaluasi Progress</h4><p>Tambahkan kegiatan terlebih dahulu untuk melihat evaluasi.</p>';
           recapList.innerHTML = '<div class="empty">Belum ada data kegiatan di kategori ini.</div>';
           observeScrollElements();
           return;
         }
 
         let totalDoneAll = 0;
+        let prevTotalDoneAll = 0;
         const maxPossibleAll = filteredHabits.length * totalDays;
+        const prevMaxPossibleAll = filteredHabits.length * prevTotalDays;
+
+        let bestHabit = null;
+        let worstHabit = null;
 
         recapList.innerHTML = filteredHabits.map(h => {
           let count = 0;
-          dates.forEach(d => {
-            if (logs[d] && logs[d].includes(h.id)) count++;
-          });
+          dates.forEach(d => { if (logs[d] && logs[d].includes(h.id)) count++; });
+          let prevCount = 0;
+          prevDates.forEach(d => { if (logs[d] && logs[d].includes(h.id)) prevCount++; });
+
           totalDoneAll += count;
+          prevTotalDoneAll += prevCount;
+
           const pct = totalDays > 0 ? Math.round((count / totalDays) * 100) : 0;
+          const prevPct = prevTotalDays > 0 ? Math.round((prevCount / prevTotalDays) * 100) : 0;
+          const diffPct = pct - prevPct;
+          const diffObj = formatDiff(diffPct, '%');
           const streak = getStreak(h.id);
+
+          if (!bestHabit || diffPct > bestHabit.diff) bestHabit = { name: h.name, diff: diffPct, pct };
+          if (!worstHabit || diffPct < worstHabit.diff) worstHabit = { name: h.name, diff: diffPct, pct };
+
           return `
             <div class="stat-row scroll-fade">
               <div class="stat-header">
                 <span>${h.name} ${streak > 0 ? `<small style="color:var(--streak-text)">🔥${streak}</small>` : ''}</span>
-                <strong>${count}/${totalDays} hari (${pct}%)</strong>
+                <div class="stat-right">
+                  <strong>${pct}%</strong>
+                  <span class="diff-inline ${diffObj.cls}">${diffPct > 0 ? '+' : ''}${diffPct}%</span>
+                </div>
               </div>
               <div class="progress-bg">
                 <div class="progress-fill" style="width:${pct}%"></div>
+              </div>
+              <div class="stat-sub">
+                Periode ini: ${count}/${totalDays} hari &bull; ${prevLabel}: ${prevCount}/${prevTotalDays} hari (${prevPct}%)
               </div>
             </div>
           `;
         }).join('');
 
         const overallPct = maxPossibleAll > 0 ? Math.round((totalDoneAll / maxPossibleAll) * 100) : 0;
+        const prevOverallPct = prevMaxPossibleAll > 0 ? Math.round((prevTotalDoneAll / prevMaxPossibleAll) * 100) : 0;
+        const overallDiff = overallPct - prevOverallPct;
+        const habitDiffObj = formatDiff(overallDiff, '%');
+
         document.getElementById('recapTotalPercent').textContent = `${overallPct}%`;
+        const habitDiffEl = document.getElementById('recapHabitDiff');
+        habitDiffEl.textContent = `${habitDiffObj.text} vs ${prevLabel}`;
+        habitDiffEl.className = `diff-badge ${habitDiffObj.cls}`;
+
+        // Susun teks Evaluasi otomatis
+        let evalMsg = '';
+        if (prevTotalDoneAll === 0 && prevTotalSmoke === 0) {
+          evalMsg = `Belum ada catatan data pada <strong>${prevLabel}</strong>. Data periode ini (<strong>${overallPct}%</strong>) akan menjadi patokan pembanding untuk periode berikutnya.`;
+        } else {
+          if (overallDiff > 0) {
+            evalMsg = `Konsistensi naik <strong>+${overallDiff}%</strong> dibanding ${prevLabel} (${prevOverallPct}% &rarr; ${overallPct}%).`;
+          } else if (overallDiff < 0) {
+            evalMsg = `Konsistensi turun <strong>${overallDiff}%</strong> dibanding ${prevLabel} (${prevOverallPct}% &rarr; ${overallPct}%).`;
+          } else {
+            evalMsg = `Konsistensi stabil di angka <strong>${overallPct}%</strong>, sama dengan ${prevLabel}.`;
+          }
+
+          if (bestHabit && bestHabit.diff > 0) {
+            evalMsg += ` Peningkatan terbaik pada <strong>${bestHabit.name} (+${bestHabit.diff}%)</strong>.`;
+          }
+          if (worstHabit && worstHabit.diff < 0) {
+            evalMsg += ` Perlu fokus lebih pada <strong>${worstHabit.name} (${worstHabit.diff}%)</strong>.`;
+          }
+        }
+
+        evalBox.innerHTML = `<h4>📊 Evaluasi vs ${prevLabel}</h4><p>${evalMsg}</p>`;
       }
 
       observeScrollElements();
